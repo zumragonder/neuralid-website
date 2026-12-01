@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NeuralID — Behavioral Cognitive Fingerprinting
 
-## Getting Started
+Marketing site and live demo for **NeuralID**, a research prototype that models *how* people solve problems (timing, revisions, pauses, error recovery) and turns it into an interpretable cognitive signature.
 
-First, run the development server:
+Built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and TypeScript.
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The demo is at http://localhost:3000/demo.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+app/
+  layout.tsx            Shared shell: metadata/SEO, header, footer, background
+  page.tsx              Landing page
+  globals.css           Tailwind + global styles
+  demo/
+    page.tsx            Demo page (server component, metadata)
+    DemoConsole.tsx     Interactive console (client component)
+    tasks.ts            Demo tasks and answer checkers
+  components/
+    SiteHeader.tsx      Sticky nav with mobile menu
+    SiteFooter.tsx
+    RadarChart.tsx      Dependency-free SVG radar chart
+    ui.tsx              Badge, Card, Stat, SectionHeading, buttons
+  lib/
+    site.ts             Site name, description, URL, contact email, nav links
+    signature.ts        Feature extraction → signature vector → reason codes
+```
 
-## Learn More
+## How the demo works
 
-To learn more about Next.js, take a look at the following resources:
+Everything runs in the browser; nothing is sent to a server.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Capture**: the textarea records `insert`, `delete`, `paste` and `submit` events with timestamps (via `InputEvent.inputType`, so it also works on mobile keyboards).
+2. **Extract** (`lib/signature.ts`, `extractFeatures`): median/mean key interval, rhythm coefficient of variation, write–delete ratio, correction bursts, thinking pauses (> 2 s), planning latency and error rate.
+3. **Normalize** (`toSignature`): six axes in [0, 1]: speed, rhythm, revision, deliberation, errors and planning.
+4. **Explain** (`reasonCodes`, `strategyLabel`): human-readable codes such as `CORRECTION_BURSTS` or `PASTED_CONTENT`.
+5. **Compare**: saved signatures are compared with cosine similarity.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Code answers are checked inside a Web Worker with a 2-second timeout, so an infinite loop can't freeze the page. **Export JSON** downloads the features, signature and timing trace (not the typed text).
 
-## Deploy on Vercel
+Thresholds in `toSignature` and `reasonCodes` are first-pass heuristics. Tune them once you have real session data.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Configuration
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Edit `app/lib/site.ts` to change the name, description or nav, or to add a contact email (the footer shows it automatically).
+- Set `NEXT_PUBLIC_SITE_URL` in your hosting environment (e.g. Vercel) so Open Graph links resolve correctly.
+
+## Deploy
+
+Push to GitHub and import the repo on [Vercel](https://vercel.com/new); no extra configuration is needed.
